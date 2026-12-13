@@ -8,7 +8,7 @@ const footprintRoutes = require('./routes/footprint');
 const achievementsRoutes = require('./routes/achievements');
 
 const app = express();
-app.use(cors());
+app.use(cors({ origin: '*' }));
 app.use(express.json());
 
 app.get('/api/health', (req, res) => res.json({ ok: true, service: 'ecotrack-backend' }));
