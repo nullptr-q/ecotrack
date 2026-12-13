@@ -1,4 +1,4 @@
-const BASE_URL = import.meta.env.VITE_API_URL || 'https://ecotrack-backend-q6b7.onrender.com';
+const BASE_URL = import.meta.env.VITE_API_URL || 'https://ecotrack-backend-q6b7.onrender.com/api';
 
 function getToken() {
   return localStorage.getItem('ecotrack_token');
