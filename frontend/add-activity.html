@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EcoTrack — добавить активность</title>
+<link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <h1>Добавить активность</h1>
+    <p>Вручную или по статусу синхронизации ниже</p>
+  </div>
+  <main>
+    <div id="offline-banner" class="banner"></div>
+
+    <div class="card white" id="sync-card">
+      <h3 style="margin-top:0;font-size:14px">Статус источников данных</h3>
+      <div id="sync-sources">Проверяем…</div>
+    </div>
+
+    <div class="card">
+      <label for="category">Категория</label>
+      <select id="category">
+        <option value="transport">Транспорт</option>
+        <option value="food">Питание</option>
+        <option value="energy">Энергия</option>
+      </select>
+
+      <label for="subtype">Тип</label>
+      <select id="subtype"></select>
+
+      <label for="value" id="value-label">Значение</label>
+      <input id="value" type="number" min="0" step="0.1" placeholder="например, 5">
+
+      <button class="btn" id="save-btn">Сохранить активность</button>
+    </div>
+
+    <div class="card white" id="success-card" style="display:none">
+      <p style="margin:0" id="success-text"></p>
+      <div id="unlocked-badges"></div>
+    </div>
+  </main>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/nav.js"></script>
+<script>
+requireAuthOrRedirect();
+renderBottomNav('add');
+
+const SUBTYPES = {
+  transport: [
+    { value: 'car', label: 'Поездка на машине (км)' },
+    { value: 'bus', label: 'Автобус / транспорт (км)' },
+    { value: 'taxi', label: 'Такси (км)' },
+    { value: 'walk', label: 'Пешком (км)' },
+    { value: 'bike', label: 'Велосипед (км)' },
+  ],
+  food: [
+    { value: 'meat_meal', label: 'Приём пищи с мясом (шт.)' },
+    { value: 'veg_meal', label: 'Вегетарианский приём пищи (шт.)' },
+    { value: 'dairy', label: 'Молочный продукт (порций)' },
+  ],
+  energy: [
+    { value: 'electricity', label: 'Электричество (кВт·ч)' },
+    { value: 'heating', label: 'Отопление (кВт·ч)' },
+  ],
+};
+
+function fillSubtypes() {
+  const category = document.getElementById('category').value;
+  const select = document.getElementById('subtype');
+  select.innerHTML = SUBTYPES[category].map((s) => `<option value="${s.value}">${s.label}</option>`).join('');
+}
+document.getElementById('category').addEventListener('change', fillSubtypes);
+fillSubtypes();
+
+// Экран 3: статус синхронизации источников
+async function loadSyncStatus() {
+  try {
+    const data = await apiRequest('/activities/sync-status');
+    document.getElementById('sync-sources').innerHTML = data.sources
+      .map(
+        (s) =>
+          `<div class="stat-row"><span class="label">${s.name}</span><span style="color:${s.connected ? 'var(--green-600)' : 'var(--gray-muted)'}">${s.connected ? '✅ подключено' : '○ не подключено'}</span></div>`
+      )
+      .join('') + `<p class="center-note" style="text-align:left;margin-top:8px">Пока не подключено — просто вводите данные вручную ниже, это тоже учитывается.</p>`;
+  } catch (err) {
+    // Экран 4: ошибка синхронизации — показываем fallback на ручной ввод
+    document.getElementById('sync-sources').innerHTML =
+      '<p class="center-note" style="text-align:left;color:var(--red)">Не удалось получить статус источников. Можно продолжать вводить данные вручную — ничего не потеряется.</p>';
+  }
+}
+loadSyncStatus();
+
+document.getElementById('save-btn').addEventListener('click', async () => {
+  hideOfflineBanner();
+  const category = document.getElementById('category').value;
+  const subtype = document.getElementById('subtype').value;
+  const value = parseFloat(document.getElementById('value').value);
+
+  if (!value || value <= 0) {
+    showOfflineBanner('Укажите положительное значение.');
+    return;
+  }
+
+  try {
+    const data = await apiRequest('/activities', { method: 'POST', body: { category, subtype, value, source: 'manual' } });
+    const card = document.getElementById('success-card');
+    card.style.display = 'block';
+    document.getElementById('success-text').textContent = `Записано: ${data.activity.co2_kg} кг CO₂`;
+    if (data.unlocked_achievements && data.unlocked_achievements.length) {
+      document.getElementById('unlocked-badges').innerHTML =
+        '🏆 Новое достижение: ' + data.unlocked_achievements.map((a) => `<span class="badge">${a.title}</span>`).join('');
+    }
+    document.getElementById('value').value = '';
+  } catch (err) {
+    if (err.offline) {
+      // Экран 4: нет связи — данные остаются введёнными, явное сообщение без техничности
+      showOfflineBanner('Нет связи с сервером. Проверьте интернет и нажмите «Сохранить» ещё раз — запись не потеряется.');
+    } else {
+      showOfflineBanner(err.message);
+    }
+  }
+});
+</script>
+</body>
+</html>
