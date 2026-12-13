@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>EcoTrack — трекер углеродного следа</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400..600;1,400..600&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+
+    <button id="help-btn" class="help-btn" aria-label="Гайд по приложению">?</button>
+
+    <div id="guide-overlay" class="guide-overlay hidden">
+      <div class="guide-modal">
+        <div id="guide-content"></div>
+        <div class="guide-dots" id="guide-dots"></div>
+        <div class="guide-nav">
+          <button class="btn secondary" id="guide-prev">Назад</button>
+          <button class="btn" id="guide-next">Далее</button>
+        </div>
+      </div>
+    </div>
+
+    <nav id="bottom-nav" class="bottom-nav hidden">
+      <div class="nav-indicator" id="nav-indicator"></div>
+      <button data-route="dashboard" class="nav-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12 12 4l9 8M5 10v9h5v-6h4v6h5v-9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Дашборд</span>
+      </button>
+      <button data-route="add" class="nav-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+        <span>Добавить</span>
+      </button>
+      <button data-route="profile" class="nav-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.5-4 4.5-6 7-6s5.5 2 7 6" stroke-linecap="round"/></svg>
+        <span>Профиль</span>
+      </button>
+    </nav>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
