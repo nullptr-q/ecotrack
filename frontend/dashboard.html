@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EcoTrack — мой след</title>
+<link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <h1>Мой след за неделю</h1>
+    <p id="vs-norm-text">Загрузка…</p>
+  </div>
+  <main>
+    <div id="offline-banner" class="banner"></div>
+
+    <div class="card">
+      <div class="stat-row">
+        <span class="num" id="total-co2">—</span>
+        <span class="label">кг CO₂ за 7 дней</span>
+      </div>
+      <div class="progress-bar"><div class="progress-bar-fill" id="progress-fill" style="width:0%"></div></div>
+      <p class="center-note"><a href="#" class="link" id="how-calc-link">Как посчитано?</a></p>
+      <p class="center-note" id="money-saved" style="display:none"></p>
+    </div>
+
+    <div class="card white" id="how-calc-card" style="display:none">
+      <p style="margin:0" id="how-calc-text"></p>
+    </div>
+
+    <div class="card white">
+      <h3 style="margin-top:0;font-size:15px">По категориям</h3>
+      <div id="category-breakdown"></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;font-size:15px">🌱 Рекомендация дня</h3>
+      <p style="margin:0" id="recommendation-text">Загрузка…</p>
+    </div>
+  </main>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/nav.js"></script>
+<script>
+requireAuthOrRedirect();
+renderBottomNav('dashboard');
+
+const CATEGORY_LABELS = { transport: 'Транспорт', food: 'Питание', energy: 'Энергия' };
+
+async function loadDashboard() {
+  hideOfflineBanner();
+  try {
+    const fp = await apiRequest('/footprint');
+    document.getElementById('total-co2').textContent = fp.total_co2_kg;
+    document.getElementById('vs-norm-text').textContent = `${fp.vs_norm_percent}% от средней нормы`;
+
+    const fill = document.getElementById('progress-fill');
+    const pct = Math.min(fp.vs_norm_percent, 100);
+    fill.style.width = pct + '%';
+    if (fp.vs_norm_percent > 100) fill.classList.add('over');
+
+    document.getElementById('how-calc-text').textContent = fp.how_calculated;
+
+    if (fp.money_saved > 0) {
+      const el = document.getElementById('money-saved');
+      el.style.display = 'block';
+      el.textContent = `💰 Сэкономлено: ${fp.money_saved} ₽ за неделю`;
+    }
+
+    const breakdown = document.getElementById('category-breakdown');
+    breakdown.innerHTML = Object.entries(fp.by_category)
+      .map(([cat, val]) => {
+        const norm = fp.norm_by_category[cat];
+        const pctCat = norm ? Math.round((val / norm) * 100) : 0;
+        return `<div class="stat-row">
+          <span class="label">${CATEGORY_LABELS[cat] || cat}</span>
+          <span style="font-weight:600">${val} кг <span style="color:var(--gray-muted);font-weight:400">(${pctCat}% нормы)</span></span>
+        </div>`;
+      })
+      .join('');
+
+    const rec = await apiRequest('/footprint/recommendations');
+    document.getElementById('recommendation-text').textContent = rec.recommendation;
+  } catch (err) {
+    if (err.offline) {
+      showOfflineBanner();
+    } else {
+      showOfflineBanner(err.message);
+    }
+  }
+}
+
+document.getElementById('how-calc-link').addEventListener('click', (e) => {
+  e.preventDefault();
+  const card = document.getElementById('how-calc-card');
+  card.style.display = card.style.display === 'none' ? 'block' : 'none';
+});
+
+loadDashboard();
+</script>
+</body>
+</html>
