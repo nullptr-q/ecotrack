@@ -117,7 +117,7 @@ p.lede { font-size: 16px; color: var(--forest-700); max-width: 34ch; }
 @media (hover: hover) and (pointer: fine) {
   .btn:hover { background: var(--forest-700); box-shadow: 0 4px 14px rgba(20, 48, 31, 0.22); }
   .btn.secondary:hover { background: var(--moss-200); }
-  .btn.ghost:hover { color: var(--forest-900); }
+  .btn.ghost:hover { color: var(--forest-900); background: transparent; box-shadow: none; }
   input:hover, select:hover { border-color: var(--moss-400); }
   .achv-item:hover { background: var(--moss-200); }
   .achv-item.earned:hover { background: #F6E9C5; }
