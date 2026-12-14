@@ -5,6 +5,7 @@ import { renderAddActivity } from './screens/addActivity.js';
 import { renderOffline } from './screens/offline.js';
 import { renderProfile } from './screens/profile.js';
 import { initGuide } from './guide.js';
+import { track } from './analytics.js';
 
 const app = document.getElementById('app');
 const bottomNav = document.getElementById('bottom-nav');
@@ -93,4 +94,5 @@ window.addEventListener('resize', () => {
 });
 
 initGuide();
+track('app_open', { screen: (window.location.hash || '#onboarding').slice(1) });
 renderRoute();

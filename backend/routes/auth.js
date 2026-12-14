@@ -3,6 +3,8 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const db = require('../db/db');
 const { authRequired } = require('../middleware/auth');
+const { events } = require('../metrics');
+const { track } = require('../analytics');
 
 const router = express.Router();
 
@@ -19,6 +21,13 @@ router.post('/register', (req, res) => {
   const info = db
     .prepare('INSERT INTO users (email, password_hash, name) VALUES (?, ?, ?)')
     .run(email, hash, name);
+  events.registration();
+  // Онбординг в MVP = регистрация; автосинхронизации пока нет, поэтому источник данных — ручной ввод
+  track('onboarding_completed', {
+    userId: info.lastInsertRowid,
+    deviceId: req.get('X-Device-Id'),
+    props: { data_source: 'manual' }
+  });
 
   const token = jwt.sign({ userId: info.lastInsertRowid }, process.env.JWT_SECRET || 'dev_secret', {
     expiresIn: '30d'
@@ -34,8 +43,11 @@ router.post('/login', (req, res) => {
   const { email, password } = req.body;
   const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
   if (!user || !bcrypt.compareSync(password, user.password_hash)) {
+    events.login(false);
     return res.status(401).json({ error: 'Неверный email или пароль' });
   }
+
+  events.login(true);
 
   const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET || 'dev_secret', {
     expiresIn: '30d'
@@ -54,7 +66,7 @@ router.post('/login', (req, res) => {
 
 router.get('/me', authRequired, (req, res) => {
   const user = db
-    .prepare('SELECT id, email, name, gamification_enabled FROM users WHERE id = ?')
+    .prepare('SELECT id, email, name, gamification_enabled, created_at FROM users WHERE id = ?')
     .get(req.userId);
   if (!user) return res.status(404).json({ error: 'Пользователь не найден' });
   res.json({ user: { ...user, gamification_enabled: !!user.gamification_enabled } });
@@ -66,6 +78,7 @@ router.patch('/settings', authRequired, (req, res) => {
     gamification_enabled ? 1 : 0,
     req.userId
   );
+  events.gamificationToggled(gamification_enabled);
   res.json({ ok: true });
 });
 

@@ -1,4 +1,5 @@
 import { api, setToken } from '../api.js';
+import { queueSurvey } from '../survey.js';
 
 export function renderOnboarding(container, navigate) {
   let mode = 'register';
@@ -49,6 +50,7 @@ export function renderOnboarding(container, navigate) {
           ? await api.register({ email, password, name })
           : await api.login({ email, password });
         setToken(data.token);
+        if (mode === 'register') queueSurvey('ces', 'onboarding');
         navigate('dashboard');
       } catch (err) {
         errorBox.textContent = err.isNetworkError

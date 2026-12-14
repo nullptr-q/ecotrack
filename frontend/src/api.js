@@ -1,5 +1,15 @@
 const BASE_URL = import.meta.env.VITE_API_URL || 'https://ecotrack-backend-q6b7.onrender.com/api';
 
+// Анонимный идентификатор устройства — связывает события до и после входа (для воронки)
+export function getDeviceId() {
+  let id = localStorage.getItem('ecotrack_device_id');
+  if (!id) {
+    id = (crypto.randomUUID && crypto.randomUUID()) || `d-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    localStorage.setItem('ecotrack_device_id', id);
+  }
+  return id;
+}
+
 function getToken() {
   return localStorage.getItem('ecotrack_token');
 }
@@ -9,8 +19,8 @@ export function setToken(token) {
   else localStorage.removeItem('ecotrack_token');
 }
 
-async function request(path, { method = 'GET', body, auth = true } = {}) {
-  const headers = { 'Content-Type': 'application/json' };
+async function request(path, { method = 'GET', body, auth = true, keepalive = false } = {}) {
+  const headers = { 'Content-Type': 'application/json', 'X-Device-Id': getDeviceId() };
   if (auth) {
     const token = getToken();
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -21,7 +31,8 @@ async function request(path, { method = 'GET', body, auth = true } = {}) {
     res = await fetch(`${BASE_URL}${path}`, {
       method,
       headers,
-      body: body ? JSON.stringify(body) : undefined
+      body: body ? JSON.stringify(body) : undefined,
+      keepalive
     });
   } catch (networkErr) {
     // Сервер недоступен — сигнал для экрана "офлайн"
@@ -47,5 +58,9 @@ export const api = {
   addActivity: (payload) => request('/activities', { method: 'POST', body: payload }),
   listActivities: () => request('/activities'),
   getFootprint: () => request('/footprint'),
-  getAchievements: () => request('/achievements')
+  getAchievements: () => request('/achievements'),
+  completeRecommendation: (id) => request(`/footprint/recommendations/${encodeURIComponent(id)}/complete`, { method: 'POST' }),
+  sendFeedback: (payload) => request('/feedback', { method: 'POST', body: payload }),
+  answeredSurveys: () => request('/feedback/answered'),
+  trackEvent: (event, props) => request('/events', { method: 'POST', body: { event, props }, keepalive: true })
 };

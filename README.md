@@ -39,3 +39,16 @@ npm run dev
 - Подключить реальные интеграции Google Fit / умных счётчиков (сейчас — заглушка "ручной ввод")
 - Добавить челленджи с друзьями (социальные функции из устава проекта)
 - Перейти с SQLite на PostgreSQL при росте базы пользователей
+
+## Метрики и A/B-тест (лаб. №8)
+- `GET /api/metrics` — технические метрики в формате Prometheus (запросы, ошибки, время ответа, память/CPU) + DAU/WAU/MAU и retention.
+- `GET /api/metrics/summary` — DAU/WAU/MAU, stickiness, retention D1/D7/D30, ARPU/ARPPU/LTV/CAC, NPS/CSAT/CES.
+- `GET /api/metrics/retention` — когортная таблица retention по неделям регистрации.
+- `GET /api/metrics/funnel?days=90` — воронка «установка → активированный пользователь → D7».
+- `GET /api/metrics/quality` — NPS/CSAT/CES по точкам опроса и сегментам (автосинк / ручной ввод).
+- `GET /api/metrics/ab-test` — результаты A/B-теста карточки рекомендации и решение.
+
+События отправляются в `POST /api/events` (с фронтенда) и дублируются в Amplitude, если задан `AMPLITUDE_API_KEY`.
+Если в `.env` задан `METRICS_TOKEN`, адреса `/api/metrics/*` требуют заголовок `Authorization: Bearer <токен>`.
+Тесты статистики A/B: `cd backend && npm run test:metrics`.
+Подробности — в [METRICS.md](METRICS.md).

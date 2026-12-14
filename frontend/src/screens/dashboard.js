@@ -1,4 +1,6 @@
 import { api } from '../api.js';
+import { track } from '../analytics.js';
+import { queueSurvey, showQueuedSurvey } from '../survey.js';
 
 const CATEGORY_LABELS = { transport: 'Транспорт', food: 'Питание', energy: 'Энергия' };
 const RING_RADIUS = 74;
@@ -69,7 +71,7 @@ export async function renderDashboard(container, navigate) {
 
     <div class="section">
       <h2>Рекомендация дня</h2>
-      <p>${data.recommendation}</p>
+      ${recommendationCard(data)}
     </div>
 
     <button class="btn" id="go-add">Добавить активность</button>
@@ -87,4 +89,71 @@ export async function renderDashboard(container, navigate) {
     box.style.display = box.style.display === 'none' ? 'block' : 'none';
   };
   document.getElementById('go-add').onclick = () => navigate('add');
+
+  bindRecommendation(data.recommendation_card);
+  askSurveys();
+}
+
+// A/B-тест: группа A видит только снижение CO₂, группа B — ещё и сэкономленные деньги
+function recommendationCard(data) {
+  const rec = data.recommendation_card;
+  if (!rec) return `<p>${data.recommendation}</p>`;
+  return `
+    <div class="card" id="rec-card" data-rec="${rec.id}">
+      <p style="margin:0">${rec.text}</p>
+      <div class="rec-effects">
+        <span class="badge ok">−${rec.co2_saved_kg_month} кг CO₂ в месяц</span>
+        ${rec.money_saved_rub_month ? `<span class="badge ok">≈ ${rec.money_saved_rub_month} ₽ экономии в месяц</span>` : ''}
+      </div>
+      <p class="rec-details" id="rec-details" style="display:none">
+        Оценка за месяц при выполнении рекомендации — по тем же коэффициентам выбросов, что и ваш след.
+      </p>
+      <div class="rec-actions">
+        <button class="btn secondary" id="rec-more">Подробнее</button>
+        <button class="btn" id="rec-done">Я сделал(а) это</button>
+      </div>
+    </div>`;
+}
+
+function bindRecommendation(rec) {
+  if (!rec) return;
+  const baseProps = {
+    recommendation_id: rec.id,
+    experiment_id: rec.experiment.id,
+    ab_group: rec.experiment.group,
+    money_saved: rec.money_saved_rub_month
+  };
+  track('recommendation_viewed', baseProps);
+
+  let clicked = false;
+  document.getElementById('rec-more').onclick = () => {
+    const box = document.getElementById('rec-details');
+    box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    if (!clicked) track('recommendation_clicked', baseProps);
+    clicked = true;
+  };
+
+  document.getElementById('rec-done').onclick = async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    try {
+      await api.completeRecommendation(rec.id);
+      btn.textContent = 'Отлично, засчитано!';
+      queueSurvey('csat', 'recommendation');
+      showQueuedSurvey();
+    } catch {
+      btn.disabled = false;
+    }
+  };
+}
+
+async function askSurveys() {
+  try {
+    const { user } = await api.me();
+    const days = (Date.now() - Date.parse(user.created_at.replace(' ', 'T') + 'Z')) / 86400000;
+    if (days >= 14) queueSurvey('nps', 'day14');
+  } catch {
+    /* опрос не критичен */
+  }
+  showQueuedSurvey();
 }
