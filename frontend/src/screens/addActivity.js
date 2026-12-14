@@ -1,4 +1,5 @@
 import { api } from '../api.js';
+import { queueSurvey } from '../survey.js';
 
 const SUBTYPES = {
   transport: [
@@ -76,6 +77,9 @@ export function renderAddActivity(container, navigate) {
 
       try {
         await api.addActivity({ category, subtype, amount, synced_manually: true });
+        // Первая запись -> CSAT про первый расчёт следа, дальше -> CES про ручной ввод
+        const { activities } = await api.listActivities().catch(() => ({ activities: [] }));
+        queueSurvey(activities.length === 1 ? 'csat' : 'ces', activities.length === 1 ? 'first_footprint' : 'manual_input');
         navigate('dashboard');
       } catch (err) {
         if (err.isNetworkError) return navigate('offline');

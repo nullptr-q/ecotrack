@@ -333,3 +333,19 @@ input:focus, select:focus, .btn:focus-visible, .nav-btn:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .ring-fill, .nav-indicator, .switch .slider, .switch .slider::before, .btn, .leaf-fill { transition: none; }
 }
+
+/* ---------- Опросы NPS / CSAT / CES ---------- */
+.survey-scale { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 14px 0 6px; }
+.survey-score {
+  min-width: 36px; height: 36px; border-radius: var(--radius-sm);
+  border: 1px solid var(--moss-400); background: var(--paper); color: var(--forest-700);
+  font: 600 14px var(--font-body); cursor: pointer;
+}
+.survey-score:hover, .survey-score:focus-visible { background: var(--forest-600); color: var(--paper); }
+.survey-legend { display: flex; justify-content: space-between; font-size: 12px; color: var(--forest-700); }
+
+/* ---------- Карточка рекомендации (A/B-тест) ---------- */
+.rec-effects { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.rec-details { font-size: 13px; color: var(--forest-700); margin: 8px 0 0; }
+.rec-actions { display: flex; gap: 10px; margin-top: 12px; }
+.rec-actions .btn { width: auto; flex: 1; }

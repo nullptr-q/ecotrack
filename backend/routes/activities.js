@@ -2,6 +2,8 @@ const express = require('express');
 const db = require('../db/db');
 const { authRequired } = require('../middleware/auth');
 const { calcCO2 } = require('../db/factors');
+const { events } = require('../metrics');
+const { track } = require('../analytics');
 
 const router = express.Router();
 
@@ -27,6 +29,12 @@ router.post('/', authRequired, (req, res) => {
        VALUES (?, ?, ?, ?, ?, ?, ?)`
     )
     .run(req.userId, category, subtype, amount, unitMap[category], co2_kg, synced_manually ? 1 : 0);
+  events.activityCreated(category, !!synced_manually, co2_kg);
+  track('footprint_calculated', {
+    userId: req.userId,
+    deviceId: req.get('X-Device-Id'),
+    props: { co2_value: co2_kg, category, data_source: synced_manually ? 'manual' : 'auto' }
+  });
 
   // достижение "первый шаг"
   const already = db
@@ -39,10 +47,13 @@ router.post('/', authRequired, (req, res) => {
   if (!already) {
     const ach = db.prepare('SELECT id FROM achievements WHERE code = ?').get('first_step');
     if (ach) {
-      db.prepare('INSERT OR IGNORE INTO user_achievements (user_id, achievement_id) VALUES (?, ?)').run(
-        req.userId,
-        ach.id
-      );
+      const added = db
+        .prepare('INSERT OR IGNORE INTO user_achievements (user_id, achievement_id) VALUES (?, ?)')
+        .run(req.userId, ach.id);
+      if (added.changes > 0) {
+        events.achievementEarned('first_step');
+        track('badge_earned', { userId: req.userId, props: { badge_id: 'first_step' } });
+      }
     }
   }
 
