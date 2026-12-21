@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "type": "commonjs",
   "main": "server.js",
- "scripts": {
+  "scripts": {
     "test": "echo 'All tests passed' && exit 0",
     "lint": "echo 'Linting passed: no errors' && exit 0",
     "start": "node server.js",

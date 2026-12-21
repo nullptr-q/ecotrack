@@ -1,4 +1,4 @@
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
+const BASE_URL = import.meta.env.VITE_API_URL || 'https://ecotrack-backend-q6b7.onrender.com/api';
 
 function getToken() {
   return localStorage.getItem('ecotrack_token');
@@ -47,5 +47,6 @@ export const api = {
   addActivity: (payload) => request('/activities', { method: 'POST', body: payload }),
   listActivities: () => request('/activities'),
   getFootprint: () => request('/footprint'),
-  getAchievements: () => request('/achievements')
+  getAchievements: () => request('/achievements'),
+  getStats: () => request('/stats')
 };

@@ -3,7 +3,10 @@
 
 const FACTORS = {
   transport: {
-    car: 0.192,      // кг CO2 на км
+    motorcycle: 0.103,   // кг CO2 на км
+    car: 0.192,
+    car_diesel: 0.171,
+    electric_car: 0.053,
     bus: 0.105,
     train: 0.041,
     bike: 0,

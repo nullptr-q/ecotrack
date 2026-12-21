@@ -2,7 +2,10 @@ import { api } from '../api.js';
 
 const SUBTYPES = {
   transport: [
-    { value: 'car', label: 'Машина (км)' },
+    { value: 'motorcycle', label: 'Мотоцикл (км)' },
+    { value: 'car', label: 'Легковая машина, бензин (км)' },
+    { value: 'car_diesel', label: 'Легковая машина, дизель (км)' },
+    { value: 'electric_car', label: 'Электромобиль (км)' },
     { value: 'bus', label: 'Автобус (км)' },
     { value: 'train', label: 'Электричка/метро (км)' },
     { value: 'bike', label: 'Велосипед (км)' },

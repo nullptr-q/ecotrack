@@ -6,9 +6,10 @@ const authRoutes = require('./routes/auth');
 const activitiesRoutes = require('./routes/activities');
 const footprintRoutes = require('./routes/footprint');
 const achievementsRoutes = require('./routes/achievements');
+const statsRoutes = require('./routes/stats');
 
 const app = express();
-app.use(cors());
+app.use(cors({ origin: '*' }));
 app.use(express.json());
 
 app.get('/api/health', (req, res) => res.json({ ok: true, service: 'ecotrack-backend' }));
@@ -17,6 +18,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/activities', activitiesRoutes);
 app.use('/api/footprint', footprintRoutes);
 app.use('/api/achievements', achievementsRoutes);
+app.use('/api/stats', statsRoutes);
 
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
 // eslint-disable-next-line no-unused-vars

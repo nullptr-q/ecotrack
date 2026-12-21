@@ -26,7 +26,7 @@ router.post('/register', (req, res) => {
 
   res.status(201).json({
     token,
-    user: { id: info.lastInsertRowid, email, name, gamification_enabled: true }
+    user: { id: info.lastInsertRowid, email, name, avatar: '🌱', gamification_enabled: true }
   });
 });
 
@@ -47,6 +47,7 @@ router.post('/login', (req, res) => {
       id: user.id,
       email: user.email,
       name: user.name,
+      avatar: user.avatar || '🌱',
       gamification_enabled: !!user.gamification_enabled
     }
   });
@@ -54,18 +55,32 @@ router.post('/login', (req, res) => {
 
 router.get('/me', authRequired, (req, res) => {
   const user = db
-    .prepare('SELECT id, email, name, gamification_enabled FROM users WHERE id = ?')
+    .prepare('SELECT id, email, name, avatar, gamification_enabled FROM users WHERE id = ?')
     .get(req.userId);
   if (!user) return res.status(404).json({ error: 'Пользователь не найден' });
   res.json({ user: { ...user, gamification_enabled: !!user.gamification_enabled } });
 });
 
+const ALLOWED_AVATARS = ['🌱', '🌳', '🌍', '🦋', '🌻', '🚲', '♻️', '🐝'];
+
 router.patch('/settings', authRequired, (req, res) => {
-  const { gamification_enabled } = req.body;
-  db.prepare('UPDATE users SET gamification_enabled = ? WHERE id = ?').run(
-    gamification_enabled ? 1 : 0,
-    req.userId
-  );
+  const { gamification_enabled, name, avatar } = req.body;
+
+  if (gamification_enabled !== undefined) {
+    db.prepare('UPDATE users SET gamification_enabled = ? WHERE id = ?').run(
+      gamification_enabled ? 1 : 0,
+      req.userId
+    );
+  }
+
+  if (typeof name === 'string' && name.trim()) {
+    db.prepare('UPDATE users SET name = ? WHERE id = ?').run(name.trim(), req.userId);
+  }
+
+  if (typeof avatar === 'string' && ALLOWED_AVATARS.includes(avatar)) {
+    db.prepare('UPDATE users SET avatar = ? WHERE id = ?').run(avatar, req.userId);
+  }
+
   res.json({ ok: true });
 });
 
